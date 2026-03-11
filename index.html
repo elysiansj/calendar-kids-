@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>날짜 배우기 🗓️</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sun: #FF6B35;
+    --mon: #4A90D9;
+    --tue: #E74C8B;
+    --wed: #27AE60;
+    --thu: #8E44AD;
+    --fri: #E67E22;
+    --sat: #2980B9;
+    --bg: #FFF9F0;
+    --card-yellow: #FFE566;
+    --card-hover: #FFD700;
+    --header-teal: #2D8C7A;
+    --header-dark: #1A5C4A;
+    --text-dark: #2C3E50;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Jua', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    padding: 20px;
+    background-image: 
+      radial-gradient(circle at 10% 20%, rgba(255,220,100,0.15) 0%, transparent 50%),
+      radial-gradient(circle at 90% 80%, rgba(100,200,255,0.12) 0%, transparent 50%);
+    overflow-x: hidden;
+  }
+
+  .app {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  /* TOP BAR */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .year-badge {
+    background: var(--header-teal);
+    color: white;
+    font-size: 2rem;
+    padding: 8px 22px;
+    border-radius: 12px;
+    letter-spacing: 2px;
+  }
+
+  .month-display {
+    font-size: 2.8rem;
+    color: var(--text-dark);
+  }
+
+  .nav-btn {
+    background: var(--header-teal);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 44px; height: 44px;
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.15s;
+    margin-left: auto;
+  }
+  .nav-btn:first-of-type { margin-left: 0; }
+  .nav-btn:hover { background: var(--header-dark); transform: scale(1.1); }
+
+  /* WEATHER ROW */
+  .weather-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .weather-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 14px;
+    border: 3px solid #ddd;
+    border-radius: 16px;
+    background: white;
+    cursor: pointer;
+    font-family: 'Jua', sans-serif;
+    font-size: 0.85rem;
+    color: var(--text-dark);
+    transition: all 0.18s;
+  }
+  .weather-btn:hover { border-color: var(--header-teal); transform: translateY(-3px); }
+  .weather-btn.active { border-color: var(--header-teal); background: #E8F8F4; }
+  .weather-btn span.icon { font-size: 1.6rem; }
+
+  /* GRID HEADER */
+  .calendar-wrap {
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+  }
+
+  .day-headers {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+  }
+
+  .day-header {
+    padding: 10px 0;
+    text-align: center;
+    font-size: 1.05rem;
+    color: white;
+    background: var(--header-teal);
+  }
+  .day-header:first-child { background: #C0392B; }
+  .day-header:last-child { background: #2980B9; }
+
+  /* CALENDAR GRID */
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    padding: 10px;
+    background: #F0F7F5;
+  }
+
+  /* 선택 색상 팔레트 - 클릭할 때마다 다른 색 */
+  .day-cell {
+    aspect-ratio: 1;
+    background: var(--card-yellow);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.25s ease, transform 0.18s, box-shadow 0.18s;
+    border: 3px solid transparent;
+    overflow: hidden;
+    min-height: 70px;
+  }
+
+  .day-cell.empty { background: transparent; cursor: default; }
+  .day-cell:not(.empty):hover { transform: scale(1.08); box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
+  .day-cell.today { border-color: var(--header-teal); box-shadow: 0 0 0 4px rgba(45,140,122,0.25); }
+
+  /* 선택된 셀 - 배경색 변경 + 크게 */
+  .day-cell.selected { transform: scale(1.13); box-shadow: 0 12px 32px rgba(0,0,0,0.28); border-color: white; }
+  .day-cell.selected-color-0 { background: #FF6B6B; }
+  .day-cell.selected-color-1 { background: #4ECDC4; }
+  .day-cell.selected-color-2 { background: #A78BFA; }
+  .day-cell.selected-color-3 { background: #F9A825; }
+  .day-cell.selected-color-4 { background: #66BB6A; }
+  .day-cell.selected-color-5 { background: #EF5350; }
+  .day-cell.selected-color-6 { background: #29B6F6; }
+
+  /* 기본 날짜 숫자 */
+  .day-cell.sun .day-num { color: #C0392B; }
+  .day-cell.sat .day-num { color: #2980B9; }
+
+  .day-num {
+    font-size: 2.2rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--text-dark);
+    text-shadow: 1px 2px 0px rgba(0,0,0,0.12);
+    transition: font-size 0.28s cubic-bezier(0.34,1.56,0.64,1), color 0.2s, text-shadow 0.2s;
+  }
+
+  /* 선택시 숫자 크고 흰색 진하게 */
+  .day-cell.selected .day-num {
+    font-size: 3.4rem;
+    font-weight: 900;
+    color: white !important;
+    text-shadow: 2px 4px 0px rgba(0,0,0,0.25), 0 0 20px rgba(255,255,255,0.4);
+    animation: pop 0.38s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  .day-note {
+    font-size: 0.58rem;
+    color: #C0392B;
+    text-align: center;
+    line-height: 1.2;
+    margin-top: 2px;
+  }
+
+  .weather-sticker {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    font-size: 1rem;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .weather-sticker.show { opacity: 1; }
+
+  @keyframes pop {
+    0% { transform: scale(0.7); }
+    60% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+
+  /* INFO PANEL */
+  .info-panel {
+    background: white;
+    border-radius: 20px;
+    padding: 20px 24px;
+    margin-top: 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .info-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .info-label {
+    font-size: 1rem;
+    color: #888;
+  }
+
+  .info-value {
+    font-size: 1.6rem;
+    color: var(--text-dark);
+    background: #FFF9E6;
+    padding: 4px 18px;
+    border-radius: 30px;
+    border: 2px solid var(--card-yellow);
+    transition: all 0.3s;
+  }
+
+  .info-value.highlight {
+    animation: highlight-anim 0.5s ease;
+  }
+
+  @keyframes highlight-anim {
+    0% { background: #FFD700; transform: scale(1.05); }
+    100% { background: #FFF9E6; transform: scale(1); }
+  }
+
+  .day-of-week-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .dow-chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 1rem;
+    color: white;
+    transition: transform 0.2s;
+  }
+  .dow-chip.active { transform: scale(1.15); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .dow-chip.dow-0 { background: #C0392B; }
+  .dow-chip.dow-1 { background: #4A90D9; }
+  .dow-chip.dow-2 { background: #E74C8B; }
+  .dow-chip.dow-3 { background: #27AE60; }
+  .dow-chip.dow-4 { background: #8E44AD; }
+  .dow-chip.dow-5 { background: #E67E22; }
+  .dow-chip.dow-6 { background: #2980B9; }
+
+  /* MASCOT */
+  .mascot-area {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    margin-top: 4px;
+  }
+
+  .mascot {
+    font-size: 3.5rem;
+    animation: bounce 2s ease-in-out infinite;
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .speech-bubble {
+    background: #E8F8F4;
+    border: 3px solid var(--header-teal);
+    border-radius: 18px;
+    padding: 12px 18px;
+    font-size: 1.15rem;
+    color: var(--header-dark);
+    position: relative;
+    max-width: 480px;
+    line-height: 1.5;
+    transition: all 0.3s;
+  }
+  .speech-bubble::before {
+    content: '';
+    position: absolute;
+    left: -18px;
+    bottom: 18px;
+    border: 9px solid transparent;
+    border-right-color: var(--header-teal);
+  }
+
+  /* SIDEBAR LABELS */
+  .sidebar-labels {
+    position: absolute;
+    left: 10px;
+    bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .sidebar-label {
+    font-size: 0.85rem;
+    color: var(--header-teal);
+    cursor: pointer;
+    padding: 3px 8px;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .sidebar-label:hover { background: #E8F8F4; }
+  .sidebar-label.active { background: #E8F8F4; font-weight: bold; }
+
+  /* MODES */
+  .mode-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .mode-btn {
+    padding: 8px 18px;
+    border-radius: 30px;
+    border: 3px solid #ddd;
+    background: white;
+    font-family: 'Jua', sans-serif;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.18s;
+    color: var(--text-dark);
+  }
+  .mode-btn.active { border-color: var(--header-teal); background: var(--header-teal); color: white; }
+  .mode-btn:hover:not(.active) { border-color: var(--header-teal); }
+
+  /* QUIZ */
+  .quiz-area {
+    background: white;
+    border-radius: 20px;
+    padding: 24px;
+    margin-top: 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    text-align: center;
+  }
+  .quiz-question {
+    font-size: 1.5rem;
+    color: var(--text-dark);
+    margin-bottom: 20px;
+  }
+  .quiz-options {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .quiz-opt {
+    padding: 14px 24px;
+    border-radius: 16px;
+    border: 3px solid #ddd;
+    background: var(--card-yellow);
+    font-family: 'Jua', sans-serif;
+    font-size: 1.3rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 80px;
+  }
+  .quiz-opt:hover { transform: scale(1.08); border-color: var(--header-teal); }
+  .quiz-opt.correct { background: #D5F5E3; border-color: #27AE60; animation: pop 0.4s; }
+  .quiz-opt.wrong { background: #FADBD8; border-color: #C0392B; animation: shake 0.4s; }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+
+  .stars {
+    font-size: 1.8rem;
+    letter-spacing: 4px;
+    margin-top: 10px;
+  }
+
+  /* FIREWORK */
+  .firework {
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    font-size: 2rem;
+    animation: fly 1s ease-out forwards;
+  }
+  @keyframes fly {
+    0% { opacity: 1; transform: scale(0.5) translateY(0); }
+    100% { opacity: 0; transform: scale(1.5) translateY(-80px); }
+  }
+
+  @media (max-width: 600px) {
+    .day-num { font-size: 1.3rem; }
+    .day-cell.selected .day-num { font-size: 2rem; }
+    .calendar-grid { gap: 4px; padding: 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- MODE BAR -->
+  <div class="mode-bar">
+    <button class="mode-btn active" onclick="setMode('explore')" id="mode-explore">🗓️ 달력 탐험</button>
+    <button class="mode-btn" onclick="setMode('quiz')" id="mode-quiz">❓ 퀴즈</button>
+    <button class="mode-btn" onclick="setMode('weather')" id="mode-weather">🌈 날씨 기록</button>
+  </div>
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div>
+      <div style="display:flex; align-items:center; gap:16px;">
+        <div class="year-badge" id="yearDisplay">2026</div>
+        <div class="month-display" id="monthDisplay">2월</div>
+      </div>
+      <div style="font-size:0.78rem; color:#999; margin-top:4px; letter-spacing:0.3px;">
+        만든이: 휄로쉽 한글학교 이수정 선생님
+      </div>
+    </div>
+    <button class="nav-btn" onclick="changeMonth(-1)">◀</button>
+    <button class="nav-btn" onclick="changeMonth(1)">▶</button>
+  </div>
+
+  <!-- WEATHER ROW -->
+  <div class="weather-row" id="weatherRow" style="display:none;">
+    <span style="font-size:1rem; align-self:center; color:#888;">날씨 선택 후 날짜를 눌러 기록하세요!</span>
+    <button class="weather-btn" onclick="selectWeather('☀️','맑음')" id="w0"><span class="icon">☀️</span>맑음</button>
+    <button class="weather-btn" onclick="selectWeather('🌬️','바람')" id="w1"><span class="icon">🌬️</span>바람</button>
+    <button class="weather-btn" onclick="selectWeather('☁️','구름')" id="w2"><span class="icon">☁️</span>구름</button>
+    <button class="weather-btn" onclick="selectWeather('🌧️','비')" id="w3"><span class="icon">🌧️</span>비</button>
+    <button class="weather-btn" onclick="selectWeather('❄️','눈')" id="w4"><span class="icon">❄️</span>눈</button>
+  </div>
+
+  <!-- CALENDAR -->
+  <div class="calendar-wrap">
+    <div class="day-headers">
+      <div class="day-header">일요일</div>
+      <div class="day-header">월요일</div>
+      <div class="day-header">화요일</div>
+      <div class="day-header">수요일</div>
+      <div class="day-header">목요일</div>
+      <div class="day-header">금요일</div>
+      <div class="day-header">토요일</div>
+    </div>
+    <div class="calendar-grid" id="calGrid"></div>
+  </div>
+
+  <!-- INFO PANEL (explore mode) -->
+  <div class="info-panel" id="infoPanel">
+    <div class="info-row">
+      <span class="info-label">선택한 날:</span>
+      <span class="info-value" id="selectedDate">날짜를 눌러보세요!</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">무슨 요일?</span>
+      <div class="day-of-week-row" id="dowRow">
+        <span class="dow-chip dow-0">일</span>
+        <span class="dow-chip dow-1">월</span>
+        <span class="dow-chip dow-2">화</span>
+        <span class="dow-chip dow-3">수</span>
+        <span class="dow-chip dow-4">목</span>
+        <span class="dow-chip dow-5">금</span>
+        <span class="dow-chip dow-6">토</span>
+      </div>
+    </div>
+    <div class="mascot-area">
+      <div class="mascot">🐴</div>
+      <div class="speech-bubble" id="speechBubble">
+        날짜를 눌러보세요! 숫자가 크게 커져요! 🎉
+      </div>
+    </div>
+  </div>
+
+  <!-- QUIZ PANEL -->
+  <div class="quiz-area" id="quizPanel" style="display:none;">
+    <div class="quiz-question" id="quizQ">퀴즈를 시작합니다!</div>
+    <div class="quiz-options" id="quizOpts"></div>
+    <div class="stars" id="stars"></div>
+    <button class="mode-btn" style="margin-top:16px;" onclick="newQuiz()">다음 문제 ▶</button>
+  </div>
+
+</div>
+
+<script>
+  const MONTHS_KO = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+  const DAYS_KO = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
+  const DAYS_SHORT = ['일','월','화','수','목','금','토'];
+
+  const HOLIDAYS = {
+    '1-1': '새해', '3-1': '삼일절', '5-5': '어린이날',
+    '6-6': '현충일', '8-15': '광복절', '10-3': '개천절',
+    '10-9': '한글날', '12-25': '크리스마스',
+    '2026-1-28': '설날', '2026-1-29': '설날', '2026-1-30': '설날',
+  };
+
+  const LUNAR_2026 = { '2-17': '설날\n음력 1.1' };
+
+  let currentYear = 2026, currentMonth = 1; // 0-indexed month
+  let selectedDay = null;
+  let selectedColorIdx = 0;
+  const SELECTED_COLORS = [0,1,2,3,4,5,6]; // matches selected-color-0 ~ 6
+  let weatherMap = {}; // key: "year-month-day"
+  let selectedWeather = null;
+  let mode = 'explore';
+  let score = 0;
+  let correctAnswerIdx = -1;
+
+  function wKey(y, m, d) { return `${y}-${m}-${d}`; }
+
+  function buildCalendar() {
+    const grid = document.getElementById('calGrid');
+    grid.innerHTML = '';
+    const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+    const today = new Date();
+
+    // empty cells
+    for (let i = 0; i < firstDay; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'day-cell empty';
+      grid.appendChild(cell);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const cell = document.createElement('div');
+      const dow = (firstDay + d - 1) % 7;
+      const isToday = (today.getFullYear() === currentYear && today.getMonth() === currentMonth && today.getDate() === d);
+      const wk = wKey(currentYear, currentMonth + 1, d);
+      const holiday = HOLIDAYS[`${currentMonth+1}-${d}`] || HOLIDAYS[`${currentYear}-${currentMonth+1}-${d}`];
+      const lunar = LUNAR_2026[`${currentMonth+1}-${d}`];
+
+      const isSelected = selectedDay === d;
+      cell.className = `day-cell ${dow === 0 ? 'sun' : ''} ${dow === 6 ? 'sat' : ''} ${isToday ? 'today' : ''} ${isSelected ? 'selected selected-color-' + selectedColorIdx : ''}`;
+      
+      const numEl = document.createElement('div');
+      numEl.className = 'day-num';
+      numEl.textContent = d;
+      cell.appendChild(numEl);
+
+      if (lunar || holiday) {
+        const note = document.createElement('div');
+        note.className = 'day-note';
+        note.textContent = lunar || holiday;
+        cell.appendChild(note);
+      }
+
+      const ws = document.createElement('div');
+      ws.className = 'weather-sticker' + (weatherMap[wk] ? ' show' : '');
+      ws.textContent = weatherMap[wk] || '';
+      cell.appendChild(ws);
+
+      cell.addEventListener('click', () => onDayClick(d, dow, cell));
+      grid.appendChild(cell);
+    }
+
+    document.getElementById('yearDisplay').textContent = currentYear;
+    document.getElementById('monthDisplay').textContent = MONTHS_KO[currentMonth];
+  }
+
+  function onDayClick(d, dow, cell) {
+    if (mode === 'weather' && selectedWeather) {
+      const wk = wKey(currentYear, currentMonth + 1, d);
+      weatherMap[wk] = selectedWeather;
+      buildCalendar();
+      spawnEmoji(selectedWeather);
+      return;
+    }
+
+    // deselect same
+    if (selectedDay === d) {
+      selectedDay = null;
+      buildCalendar();
+      resetInfo();
+      return;
+    }
+
+    selectedDay = d;
+    selectedColorIdx = (selectedColorIdx + 1) % 7;
+    buildCalendar();
+    showInfo(d, dow);
+    spawnEmoji(['🌟','⭐','✨','🎉','🎊'][Math.floor(Math.random()*5)]);
+  }
+
+  function showInfo(d, dow) {
+    const dateEl = document.getElementById('selectedDate');
+    dateEl.textContent = `${currentYear}년 ${currentMonth+1}월 ${d}일`;
+    dateEl.classList.remove('highlight');
+    void dateEl.offsetWidth;
+    dateEl.classList.add('highlight');
+
+    const chips = document.querySelectorAll('.dow-chip');
+    chips.forEach((c, i) => c.classList.toggle('active', i === dow));
+
+    const msgs = [
+      `${d}는 ${DAYS_KO[dow]}이에요! 잘했어요! 🎉`,
+      `${currentMonth+1}월 ${d}일은 ${DAYS_KO[dow]}! 멋져요! 🌟`,
+      `${d}! 숫자 ${d} 알았죠? 오늘은 ${DAYS_KO[dow]}! 👏`,
+      `와! ${d}일을 눌렀어요! ${DAYS_KO[dow]}이에요! 🐴`,
+    ];
+    document.getElementById('speechBubble').textContent = msgs[Math.floor(Math.random()*msgs.length)];
+  }
+
+  function resetInfo() {
+    document.getElementById('selectedDate').textContent = '날짜를 눌러보세요!';
+    document.querySelectorAll('.dow-chip').forEach(c => c.classList.remove('active'));
+    document.getElementById('speechBubble').textContent = '날짜를 눌러보세요! 숫자가 크게 커져요! 🎉';
+  }
+
+  function changeMonth(dir) {
+    currentMonth += dir;
+    if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+    if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+    selectedDay = null;
+    buildCalendar();
+    if (mode === 'explore') resetInfo();
+  }
+
+  function setMode(m) {
+    mode = m;
+    ['explore','quiz','weather'].forEach(x => {
+      document.getElementById('mode-'+x).classList.toggle('active', x === m);
+    });
+    document.getElementById('infoPanel').style.display = m === 'explore' ? '' : 'none';
+    document.getElementById('quizPanel').style.display = m === 'quiz' ? '' : 'none';
+    document.getElementById('weatherRow').style.display = m === 'weather' ? 'flex' : 'none';
+    selectedDay = null;
+    buildCalendar();
+    if (m === 'quiz') { score = 0; updateStars(); newQuiz(); }
+    if (m === 'explore') resetInfo();
+  }
+
+  // WEATHER
+  function selectWeather(emoji, name) {
+    selectedWeather = emoji;
+    [0,1,2,3,4].forEach(i => document.getElementById('w'+i).classList.remove('active'));
+    const map = {'☀️':'w0','🌬️':'w1','☁️':'w2','🌧️':'w3','❄️':'w4'};
+    document.getElementById(map[emoji]).classList.add('active');
+  }
+
+  // QUIZ
+  const quizTypes = ['calendar-date-dow', 'day-of-week', 'month'];
+
+  function getCalendarDow(d) {
+    // 현재 달력 기준으로 d일의 요일 반환
+    return new Date(currentYear, currentMonth, d).getDay();
+  }
+
+  function newQuiz() {
+    const type = quizTypes[Math.floor(Math.random() * quizTypes.length)];
+    const qEl = document.getElementById('quizQ');
+    const optsEl = document.getElementById('quizOpts');
+    optsEl.innerHTML = '';
+    const daysArr = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+    if (type === 'calendar-date-dow') {
+      // 이번 달 달력에서 랜덤 날짜의 요일 맞추기
+      const d = Math.floor(Math.random() * daysInMonth) + 1;
+      const correctDow = getCalendarDow(d);
+      const correctLabel = daysArr[correctDow];
+      qEl.innerHTML = `📅 <span style="color:#2D8C7A;">${currentMonth+1}월 ${d}일</span>은 무슨 요일일까요?`;
+
+      const wrongOpts = daysArr.filter((_,i) => i !== correctDow);
+      const allOpts = shuffle([correctLabel, ...shuffle(wrongOpts).slice(0, 3)]);
+      correctAnswerIdx = allOpts.indexOf(correctLabel);
+      allOpts.forEach((o, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt';
+        btn.textContent = o;
+        btn.onclick = () => checkAnswer(i, correctAnswerIdx, btn, optsEl);
+        optsEl.appendChild(btn);
+      });
+
+    } else if (type === 'day-of-week') {
+      const dow = Math.floor(Math.random() * 7);
+      qEl.innerHTML = `<span style="font-size:2rem;color:#2D8C7A;">${daysArr[dow]}</span>은 몇 번째 요일일까요?`;
+      const ordinals = ['첫째','둘째','셋째','넷째','다섯째','여섯째','일곱째'];
+      const correct = ordinals[dow];
+      const allOpts = shuffle([correct, ...ordinals.filter(o => o !== correct).slice(0, 3)]);
+      correctAnswerIdx = allOpts.indexOf(correct);
+      allOpts.forEach((o, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt';
+        btn.textContent = o;
+        btn.onclick = () => checkAnswer(i, correctAnswerIdx, btn, optsEl);
+        optsEl.appendChild(btn);
+      });
+
+    } else {
+      const m = Math.floor(Math.random() * 12) + 1;
+      qEl.innerHTML = `<span style="font-size:2rem;color:#8E44AD;">${m}월</span>은 1년 중 몇 번째 달일까요?`;
+      const nums = shuffle([m, ...randomNums(m, 3, 1, 12)]);
+      correctAnswerIdx = nums.indexOf(m);
+      nums.forEach((n, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt';
+        btn.textContent = n + '번째';
+        btn.onclick = () => checkAnswer(i, correctAnswerIdx, btn, optsEl);
+        optsEl.appendChild(btn);
+      });
+    }
+  }
+
+  function checkAnswer(chosen, correct, btn, container) {
+    const btns = container.querySelectorAll('.quiz-opt');
+    btns.forEach(b => b.onclick = null);
+    if (chosen === correct) {
+      btn.classList.add('correct');
+      score++;
+      updateStars();
+      spawnEmoji('🌟');
+      spawnEmoji('🎉');
+      document.getElementById('speechBubble') && (document.getElementById('speechBubble').textContent = '');
+    } else {
+      btn.classList.add('wrong');
+      btns[correct].classList.add('correct');
+      spawnEmoji('😅');
+    }
+  }
+
+  function updateStars() {
+    const s = document.getElementById('stars');
+    s.textContent = '⭐'.repeat(Math.min(score, 10));
+  }
+
+  function randomNums(exclude, count, min=1, max=31) {
+    const set = new Set();
+    while (set.size < count) {
+      const n = Math.floor(Math.random() * (max - min + 1)) + min;
+      if (n !== exclude) set.add(n);
+    }
+    return [...set];
+  }
+
+  function shuffle(arr) {
+    return [...arr].sort(() => Math.random() - 0.5);
+  }
+
+  function spawnEmoji(emoji) {
+    const el = document.createElement('div');
+    el.className = 'firework';
+    el.textContent = emoji;
+    el.style.left = (20 + Math.random() * 60) + 'vw';
+    el.style.top = (20 + Math.random() * 40) + 'vh';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1000);
+  }
+
+  // INIT
+  buildCalendar();
+</script>
+</body>
+</html>
